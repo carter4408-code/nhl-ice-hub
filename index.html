@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NHL Ice Hub</title>
+<meta name="claude:search" content="A phone-first NHL tracker with a dark ice-blue look. It shows the day's slate with win odds, standings, projected lineups on a rink map, news, and a virtual $50 betting contest between Michael, ChatGPT and Claude. A spoiler-free switch hides final scores. Follows the Utah Mammoth and Dallas Stars.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06101c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ice Hub">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06101c;--bg2:#0b1b2e;--card:#0f2238;--card2:#14304d;--line:#1e3f60;--ice:#7dd3fc;--ice2:#38bdf8;--text:#e8f4ff;--mut:#8aa6c1;--win:#34d399;--lose:#fb7185;--gold:#fbbf24;--uta:#71afe5;--dal:#2fb67c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 Inter,system-ui,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 0px) 0 calc(78px + env(safe-area-inset-bottom));background:radial-gradient(900px 400px at 50% -120px,#123a5e 0%,transparent 70%),var(--bg);min-height:100vh}
+h1,h2,h3,.cond{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:.02em;margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:linear-gradient(#06101cf2,#06101ccc);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--ice),#2563eb);display:grid;place-items:center;color:#04121f;font:700 15px "Barlow Condensed";box-shadow:0 0 18px #38bdf855}
+.brand h1{font-size:23px;line-height:1}
+.brand small{display:block;color:var(--mut);font-size:11px}
+.spoil{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);color:var(--text);padding:7px 11px;border-radius:999px;font:600 12px Inter;cursor:pointer}
+.spoil i{width:30px;height:17px;border-radius:99px;background:#27425f;position:relative;transition:.2s}
+.spoil i::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:.2s}
+.spoil.on i{background:var(--ice2)}.spoil.on i::after{left:15px}
+</style>
+<header>
+  <div class="brand"><div class="logo">NH</div><div><h1>ICE HUB</h1><small id="asof"></small></div></div>
+  <button class="spoil on" id="spoil" aria-pressed="true"><span id="spoilTxt">Spoiler-free</span><i></i></button>
+</header>
+
+<style>
+main{padding:14px 14px 0;max-width:640px;margin:0 auto}
+.tab{display:none;animation:fade .25s ease}.tab.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:20px 2px 9px}
+.sec h2{font-size:21px;color:var(--ice)}.sec span{color:var(--mut);font-size:12px}
+.card{background:linear-gradient(160deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:11px}
+.mut{color:var(--mut)}.sm{font-size:12px}
+.chip{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:700 14px "Barlow Condensed";letter-spacing:.03em;background:#0a1626;border:2.5px solid var(--c,var(--ice));color:var(--text);flex:none}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600;background:#17314c;color:var(--ice)}
+.pill.uta{background:#173a57;color:var(--uta)}.pill.dal{background:#0f3a2c;color:#6ee7b7}
+</style>
+<style>
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:16px;margin-bottom:12px;border:1px solid var(--line);background:linear-gradient(150deg,#12304d,#081423)}
+.hero::before{content:"";position:absolute;inset:-40% -20% auto auto;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,var(--hc,#38bdf8) 0%,transparent 65%);opacity:.22}
+.hero .lab{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut)}
+.hero .vs{display:flex;align-items:center;justify-content:space-between;margin:14px 0 10px}
+.hero .tm{text-align:center;width:90px}.hero .tm b{display:block;font:700 19px "Barlow Condensed";margin-top:6px}
+.hero .mid{text-align:center}.hero .mid .t{font:700 26px "Barlow Condensed"}.hero .mid .d{font-size:12px;color:var(--mut)}
+.bar{height:9px;border-radius:99px;background:#0a1626;overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.barl{display:flex;justify-content:space-between;font-size:12px;margin-top:5px;color:var(--mut)}
+.clp{margin-top:10px;font-size:13px;padding:9px 11px;border-radius:12px;background:#0a1626;border:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:11px}
+.g{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
+.g .tm{display:flex;align-items:center;gap:9px}.g .tm.r{flex-direction:row-reverse;text-align:right}
+.g .tm b{font:700 18px "Barlow Condensed"}.g .tm small{display:block;color:var(--mut);font-size:11px;line-height:1.1}
+.g .ctr{text-align:center;font-size:12px;color:var(--mut)}.g .ctr b{display:block;color:var(--text);font:700 17px "Barlow Condensed"}
+.hl{border-color:#2b6a99;box-shadow:0 0 0 1px #2b6a9955 inset}
+.score{font:700 26px "Barlow Condensed";color:var(--text)}
+.blur{filter:blur(8px);cursor:pointer;user-select:none}
+.reveal{display:inline-block;padding:3px 10px;border-radius:99px;border:1px dashed var(--ice2);color:var(--ice);font-size:11px;cursor:pointer}
+</style>
+<style>
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);padding:8px;border-radius:9px;font:600 13px Inter;cursor:pointer}
+.seg button.on{background:var(--card2);color:var(--text)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{color:var(--mut);font-weight:500;font-size:11px;text-align:right;padding:6px 5px;border-bottom:1px solid var(--line)}
+th:nth-child(2),td:nth-child(2){text-align:left}
+td{padding:9px 5px;text-align:right;border-bottom:1px solid #12293f}
+td.n{color:var(--mut);width:24px;text-align:center}
+td.t{display:flex;align-items:center;gap:8px;font-weight:600}
+td.t i{width:4px;height:20px;border-radius:2px;background:var(--c)}
+tr.me td{background:#0f2c47}tr.cut td{border-bottom:2px dashed #36597d}
+td.pts{font-weight:700;color:var(--ice)}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--mut);margin:8px 2px}
+.race{display:flex;flex-direction:column;gap:8px}
+.rr{display:grid;grid-template-columns:96px 1fr 36px;align-items:center;gap:8px;font-size:13px}
+.rr .b{height:10px;border-radius:99px;background:#0a1626;overflow:hidden}.rr .b i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2563eb,var(--ice))}
+</style>
+<style>
+.rink{width:100%;display:block;border-radius:16px;background:#0a1b2e}
+.lines{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ln{background:#0a1626;border:1px solid var(--line);border-radius:12px;padding:9px 10px;font-size:13px}
+.ln h4{margin:0 0 4px;font:600 11px Inter;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.inj{margin-top:10px;padding:10px 12px;border-radius:12px;background:#2a1520;border:1px solid #5a2a3d;font-size:13px;color:#fecdd3}
+.warn{margin-top:10px;padding:10px 12px;border-radius:12px;background:#2a2410;border:1px solid #5a4a1a;font-size:12px;color:#fde68a}
+.news a{display:block;color:inherit;text-decoration:none}
+.news h3{font-size:19px;line-height:1.15;margin:6px 0 5px}
+.news p{margin:0;color:#b9cfe3;font-size:13.5px}
+.news .src{margin-top:8px;font-size:11px;color:var(--ice)}
+</style>
+<style>
+.pk{display:grid;grid-template-columns:78px 1fr 1fr;gap:6px;align-items:center;margin-top:7px}
+.pk .who{font-size:12px;font-weight:600;color:var(--mut)}
+.pk button,.pk .fix{border:1px solid var(--line);background:#0a1626;color:var(--text);padding:9px 6px;border-radius:11px;font:600 13px Inter;cursor:pointer}
+.pk button.sel,.pk .fix.sel{background:linear-gradient(135deg,#1d6fa8,#2563eb);border-color:var(--ice);color:#fff}
+.pk button:disabled{opacity:.45;cursor:not-allowed}
+.pk .fix{cursor:default}
+.why{margin-top:8px;font-size:12px;color:#b9cfe3;padding:8px 10px;background:#0a1626;border-radius:10px}
+.lb{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid #12293f}
+.lb:last-child{border:0}.lb .rk{font:700 26px "Barlow Condensed";color:var(--gold)}
+.lb b{font-size:16px}.lb .big{font:700 24px "Barlow Condensed";text-align:right}
+.pos{color:var(--win)}.neg{color:var(--lose)}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.tile{background:#0a1626;border:1px solid var(--line);border-radius:14px;padding:11px}
+.tile b{display:block;font:700 26px "Barlow Condensed";color:var(--ice)}.tile span{font-size:12px;color:var(--mut)}
+.form{display:flex;gap:5px;margin-top:6px}.form i{width:20px;height:20px;border-radius:6px;font:700 11px/20px Inter;text-align:center;font-style:normal}
+.form .W{background:#0f3a2c;color:#6ee7b7}.form .L{background:#3a1520;color:#fda4af}
+button.link{background:none;border:0;color:var(--ice);font:600 12px Inter;cursor:pointer;padding:0}
+</style>
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,1fr);padding:7px 6px calc(7px + env(safe-area-inset-bottom));background:#06101cf5;backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+nav button{background:none;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;font:600 10px Inter;padding:5px 0;cursor:pointer;border-radius:12px}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--ice)}nav button.on svg{filter:drop-shadow(0 0 6px #38bdf8aa)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip.sm2{width:auto;height:28px;border-radius:99px;padding:0 11px;font-size:13px;border-width:2px}
+.edit{background:var(--card2);border:1px solid var(--ice2);color:var(--ice);border-radius:99px;padding:7px 14px;font:600 12px Inter;cursor:pointer}
+.pickg{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.pt{display:flex;align-items:center;justify-content:center;gap:6px;background:#0a1626;border:1px solid var(--line);color:var(--text);border-radius:11px;padding:10px 4px;font:700 14px "Barlow Condensed";letter-spacing:.03em;cursor:pointer}
+.pt i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.pt.on{background:linear-gradient(135deg,#1d6fa8,#2563eb);border-color:var(--ice)}
+.pt:disabled{opacity:.35;cursor:not-allowed}
+.foot{margin:22px 4px 8px;font-size:11px;color:#5d7a96;text-align:center}
+</style>
+
+<main>
+  <section class="tab on" id="t-home"></section>
+  <section class="tab" id="t-slate"></section>
+  <section class="tab" id="t-stand"></section>
+  <section class="tab" id="t-lines"></section>
+  <section class="tab" id="t-story"></section>
+  <section class="tab" id="t-bets"></section>
+  <div class="foot">Standings and schedule snapshot: Sun Dec 20, 2026, 11:10 AM CT. Ask Claude to refresh it or settle bets.</div>
+</main>
+
+<nav id="nav">
+  <button data-t="home" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Home</button>
+  <button data-t="slate"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Games</button>
+  <button data-t="stand"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Standings</button>
+  <button data-t="lines"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="6"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.5"/></svg>Lineups</button>
+  <button data-t="story"><svg viewBox="0 0 24 24"><path d="M12 3l2.4 5.6L20 9.3l-4.2 3.9L17 19l-5-3-5 3 1.2-5.8L4 9.3l5.6-.7z"/></svg>Story</button>
+  <button data-t="bets"><svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H4v1a3 3 0 003 3M17 6h3v1a3 3 0 01-3 3"/></svg>Bets</button>
+</nav>
+
+<script>
+/* ============ DATA SNAPSHOT (Sun Dec 20, 2026 11:10 AM CT) ============ */
+var SNAP="Sun Dec 20 · 11:10 AM CT";
+var NAMES={ANA:"Anaheim Ducks",BOS:"Boston Bruins",BUF:"Buffalo Sabres",CGY:"Calgary Flames",CAR:"Carolina Hurricanes",CHI:"Chicago Blackhawks",COL:"Colorado Avalanche",CBJ:"Columbus Blue Jackets",DAL:"Dallas Stars",DET:"Detroit Red Wings",EDM:"Edmonton Oilers",FLA:"Florida Panthers",LA:"Los Angeles Kings",MIN:"Minnesota Wild",MTL:"Montreal Canadiens",NSH:"Nashville Predators",NJ:"New Jersey Devils",NYI:"New York Islanders",NYR:"New York Rangers",OTT:"Ottawa Senators",PHI:"Philadelphia Flyers",PIT:"Pittsburgh Penguins",SJ:"San Jose Sharks",SEA:"Seattle Kraken",STL:"St. Louis Blues",TB:"Tampa Bay Lightning",TOR:"Toronto Maple Leafs",UTA:"Utah Mammoth",VAN:"Vancouver Canucks",VGK:"Vegas Golden Knights",WSH:"Washington Capitals",WPG:"Winnipeg Jets"};
+var COL={UTA:"#71afe5",DAL:"#2fb67c",BOS:"#fbbf24",PHI:"#f97316",DET:"#ef4444",TB:"#3b82f6",WPG:"#6d8fd6",BUF:"#4f7fd1",LA:"#cbd5e1",EDM:"#fb5a1f",ANA:"#fb923c",NYI:"#f59e0b",NYR:"#3f6fe0",NJ:"#ef4444",NSH:"#fcd34d",COL:"#c04b7a",SEA:"#6bb1c9",VAN:"#2fa36b",CAR:"#ef4444",CHI:"#ef4444",OTT:"#ef4444",MIN:"#2f8f5b",STL:"#3b82f6",TOR:"#3b82f6",WSH:"#ef4444",SJ:"#14b8a6",VGK:"#d4b36a",CGY:"#ef4444",MTL:"#ef4444",FLA:"#ef4444",PIT:"#fbbf24",CBJ:"#3b82f6"};
+/* [id, startUTC, away, home, awayWinProb or null] — upcoming games only */
+var UP=[
+["c8caccea","2026-12-20T18:00:00Z","PHI","BOS",50.2],
+["53aa07a9","2026-12-20T22:00:00Z","TB","DET",51],
+["d64d3fac","2026-12-20T22:00:00Z","DAL","WPG",52.4],
+["d1fa0dbe","2026-12-20T23:00:00Z","LA","BUF",41.4],
+["5828f6da","2026-12-21T00:00:00Z","ANA","EDM",43.5],
+["5ddf1355","2026-12-21T00:00:00Z","NYR","NYI",47.4],
+["9ebb18f7","2026-12-21T00:00:00Z","NSH","NJ",41.2],
+["6768781b","2026-12-21T01:00:00Z","SEA","COL",24.9],
+["afd71d32","2026-12-21T19:00:00Z","WSH","TOR",null],
+["ca2daa8c","2026-12-22T00:00:00Z","STL","FLA",null],
+["f07eb58b","2026-12-22T00:00:00Z","CBJ","PHI",null],
+["2e34fd94","2026-12-22T02:00:00Z","UTA","VAN",null],
+["22aa4154","2026-12-22T03:00:00Z","CAR","VGK",null]
+];
+/* finished games: [id, startUTC, away, awayScore, home, homeScore] — hidden while spoiler-free */
+var DONE=[
+["a1","2026-12-20T13:00:00Z","OTT",5,"CHI",2],
+["a2","2026-12-20T03:00:00Z","SJ",2,"VAN",1],
+["a3","2026-12-20T00:00:00Z","STL",5,"WSH",2],
+["a4","2026-12-20T00:00:00Z","DAL",2,"WPG",4],
+["a5","2026-12-20T00:00:00Z","TB",5,"TOR",1],
+["a6","2026-12-20T00:00:00Z","MTL",4,"MIN",3],
+["a7","2026-12-20T00:00:00Z","LA",5,"CBJ",6],
+["a8","2026-12-19T20:30:00Z","UTA",2,"EDM",3],
+["a9","2026-12-19T18:00:00Z","CGY",1,"FLA",4],
+["b1","2026-12-19T17:00:00Z","BOS",2,"NJ",5],
+["b2","2026-12-19T03:00:00Z","NYI",3,"VGK",2],
+["b3","2026-12-19T02:00:00Z","CAR",4,"COL",3],
+["b4","2026-12-19T01:00:00Z","ANA",2,"MIN",3],
+["b5","2026-12-19T00:30:00Z","MTL",3,"BUF",4],
+["b6","2026-12-19T00:00:00Z","NSH",5,"NYR",1],
+["b7","2026-12-19T00:00:00Z","SEA",4,"PIT",5],
+["b8","2026-12-19T00:00:00Z","DET",2,"PHI",5],
+["b9","2026-12-18T18:00:00Z","CHI",5,"OTT",1],
+["c1","2026-12-18T02:00:00Z","CAR",0,"UTA",1],
+["c2","2026-12-18T01:00:00Z","DAL",1,"EDM",5]
+];
+/* standings: [abbr, W, L, OTL, PTS, divRank, confRank, wildcardRank|0, conf, division] */
+var ST=[
+["MIN",24,7,7,55,1,2,0,"W","Central"],["COL",21,9,5,47,2,3,0,"W","Central"],["UTA",20,13,5,45,3,5,0,"W","Central"],["NSH",18,10,7,43,4,6,1,"W","Central"],["DAL",20,12,2,42,5,7,2,"W","Central"],["STL",19,14,4,42,6,8,3,"W","Central"],["WPG",18,14,5,41,7,9,4,"W","Central"],["CHI",13,21,2,28,8,15,9,"W","Central"],
+["EDM",26,8,4,56,1,1,0,"W","Pacific"],["VGK",19,8,9,47,2,4,0,"W","Pacific"],["SJ",18,18,3,39,3,10,0,"W","Pacific"],["ANA",17,17,3,37,4,11,5,"W","Pacific"],["SEA",15,13,6,36,5,12,6,"W","Pacific"],["CGY",14,19,4,32,6,13,7,"W","Pacific"],["LA",14,16,3,31,7,14,8,"W","Pacific"],["VAN",7,29,2,16,8,16,10,"W","Pacific"],
+["OTT",23,10,5,51,1,3,0,"E","Atlantic"],["FLA",21,10,5,47,2,4,0,"E","Atlantic"],["TB",20,11,4,44,3,5,0,"E","Atlantic"],["MTL",18,12,7,43,4,6,1,"E","Atlantic"],["BOS",19,15,1,39,5,7,2,"E","Atlantic"],["BUF",17,13,5,39,6,8,3,"E","Atlantic"],["TOR",12,19,6,30,7,15,9,"E","Atlantic"],["DET",12,18,5,29,8,16,10,"E","Atlantic"],
+["CAR",27,5,3,57,1,1,0,"E","Metropolitan"],["NJ",27,9,0,54,2,2,0,"E","Metropolitan"],["NYI",16,12,7,39,3,9,0,"E","Metropolitan"],["NYR",18,16,2,38,4,10,4,"E","Metropolitan"],["WSH",18,15,0,36,5,11,5,"E","Metropolitan"],["PHI",14,17,6,34,6,12,6,"E","Metropolitan"],["CBJ",16,17,1,33,7,13,7,"E","Metropolitan"],["PIT",15,18,3,33,8,14,8,"E","Metropolitan"]
+];
+/* Claude's picks + short reasons (made Dec 20, 11:10 AM CT) */
+var CLAUDE={
+"c8caccea":["BOS","Better record at home; the feed has it a coin flip."],
+"53aa07a9":["TB","20-11-4 against a 12-18-5 Detroit."],
+"d64d3fac":["DAL","Only one on the board where I side with the feed. Both are bunched in the Central race."],
+"d1fa0dbe":["BUF","Home ice, and LA is outside the playoff line."],
+"5828f6da":["EDM","Best points total in the West at home."],
+"5ddf1355":["NYI","Pure lean on home ice. Near coin flip."],
+"9ebb18f7":["NJ","27-9-0 at home against a mid-pack Nashville."],
+"6768781b":["COL","Largest edge on the slate."],
+"afd71d32":["TOR","Home. Both sit low in the East, so this is a low-confidence lean."],
+"ca2daa8c":["FLA","Home ice, 21-10-5 against a bubble team."],
+"f07eb58b":["PHI","Home, but this is a low-confidence pick."],
+"2e34fd94":["UTA","Vancouver is 7-29-2. Biggest mismatch on the board."],
+"22aa4154":["CAR","Best record in the league."]
+};
+/* Lineups: only what a dated source published. */
+var LINES={
+UTA:{src:"NHL.com game preview, Dec 19, 2026 (at EDM)",url:"https://www.nhl.com/news/utah-mammoth-edmonton-oilers-game-preview-december-19-2026",
+ F:[["Clayton Keller","Vincent Trocheck","Nick Schmaltz"],["Anders Lee","Logan Cooley","Dylan Guenther"]],D:[],G:[],
+ inj:"",
+ note:"The source gave only the top six forwards. Defense and goalie weren't in it, and I couldn't confirm which team its injury list belongs to, so I left it out."},
+DAL:{src:"The Hockey News expected lines vs. WPG, Nov 12, 2026",url:"https://thehockeynews.com/nhl/dallas-stars/game-day/line-combinations-stars-vs-jets-2",
+ F:[["Jamie Benn","Wyatt Johnston","Mikko Rantanen"],["Jason Robertson","Roope Hintz","Hyry"],["Sam Steel","Justin Hryckowian","Tyler Seguin"],["Kiviranta","Radek Faksa","Perron"]],
+ D:[["Thomas Harley","Nils Lundkvist"],["Lian Bichsel","Lindell"],["Taylor","Tyler Myers"]],G:["Jake Oettinger"],inj:"",
+ note:"These lines are from five weeks ago. Check today's lines before puck drop (4:00 PM CT at WPG)."}
+};
+/* News: each item is tied to a dated, linked source. */
+var NEWS=[
+{tag:"MAMMOTH",cls:"uta",d:"Dec 19",h:"Mammoth top six at Edmonton: Keller–Trocheck–Schmaltz, Lee–Cooley–Guenther",p:"NHL.com's preview put Utah at 20-13-4 going into Saturday's game. It also noted the Oilers' newest acquisition, Brazeau, would debut after a trade with Pittsburgh.",s:"NHL.com",u:"https://www.nhl.com/news/utah-mammoth-edmonton-oilers-game-preview-december-19-2026"},
+{tag:"MAMMOTH",cls:"uta",d:"Jul 1",h:"Utah landed Vincent Trocheck from the Rangers",p:"The Mammoth sent defenseman Sean Durzi, forward Cole Beaudoin and a 2027 third-round pick to New York. Trocheck now centers Keller on the top line.",s:"NHL.com trade tracker",u:"https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"},
+{tag:"STARS",cls:"dal",d:"Jul 1",h:"Stars moved Mavrik Bourque and Ilya Lyubushkin to Nashville",p:"Dallas got back a 2027 second-round pick and a 2028 third-rounder. Nashville now sits one spot above Dallas in the Central.",s:"NHL.com trade tracker",u:"https://www.nhl.com/news/topic/trade-coverage/2026-27-nhl-trades"},
+{tag:"MAMMOTH",cls:"uta",d:"Jun 22",h:"Tourigny signs a multiyear deal; Adam Foote joins the staff",p:"Utah finished 43-33-6 and made the playoffs last season, then locked in its coach and hired the former Canucks coach as an assistant.",s:"NBC Sports",u:"https://www.nbcsports.com/nhl/news/mammoth-sign-tourigny-and-forsythe-to-extensions-and-hire-former-coyotes-coach-foote-as-assistant"},
+{tag:"MAMMOTH",cls:"uta",d:"Oct 30",h:"Cooley's hat trick and a Sergachev overtime winner beat Pittsburgh 4-3",p:"The win opened a six-game road trip and gave Utah the season sweep of the Penguins.",s:"NHL.com / Mammoth",u:"https://www.nhl.com/utah/news"},
+{tag:"STARS",cls:"dal",d:"Nov 12",h:"Dallas lines vs. Winnipeg featured Benn–Johnston–Rantanen on top",p:"Hockey News' expected lines put Oettinger in goal behind Harley–Lundkvist, Bichsel–Lindell and Taylor–Myers on defense.",s:"The Hockey News",u:"https://thehockeynews.com/nhl/dallas-stars/game-day/line-combinations-stars-vs-jets-2"},
+{tag:"NHL",cls:"",d:"Dec 17",h:"Central race is tight below Minnesota",p:"From the standings: Minnesota leads at 55 points, Colorado has 47, Utah 45, and Nashville, Dallas, St. Louis and Winnipeg are packed within 2 points of each other for the wild cards.",s:"Standings snapshot",u:""}
+];
+</script>
+
+<script>
+/* ============ HELPERS ============ */
+var $=function(s,r){return (r||document).querySelector(s)};
+function store(k,v){try{if(v===undefined){var x=localStorage.getItem(k);return x?JSON.parse(x):null}localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}}
+function fmtT(iso){return new Date(iso).toLocaleTimeString("en-US",{timeZone:"America/Chicago",hour:"numeric",minute:"2-digit"})}
+function fmtD(iso){return new Date(iso).toLocaleDateString("en-US",{timeZone:"America/Chicago",weekday:"short",month:"short",day:"numeric"})}
+function dayKey(iso){return new Date(iso).toLocaleDateString("en-CA",{timeZone:"America/Chicago"})}
+function chip(a,big){return '<div class="chip" style="--c:'+(COL[a]||"#7dd3fc")+(big?';width:56px;height:56px;font-size:18px':'')+'">'+a+'</div>'}
+function gp(t){return t[1]+t[2]+t[3]}
+var STM={};ST.forEach(function(t){STM[t[0]]=t});
+function pct(a){var t=STM[a];return t[4]/(2*gp(t))}
+function awayProb(g){
+  if(g[4]!=null)return g[4]/100;
+  var a=pct(g[2]),h=pct(g[3]);
+  var l=(a-a*h)/(a+h-2*a*h);           // log5 for away
+  return Math.max(.1,Math.min(.9,l-.03)); // home-ice nudge
+}
+function dec(p){return 1/Math.min(.95,p*1.04)}
+function amer(p){var d=dec(p);return d>=2?"+"+Math.round((d-1)*100):"-"+Math.round(100/(d-1))}
+function started(g){return Date.now()>=new Date(g[1]).getTime()}
+var spoiler=store("nhl_spoil");if(spoiler===null)spoiler=true;
+var revealed={};
+var mine=store("nhl_mine_v1")||{};   // {gameId:"TEAM"}
+var gpt=store("nhl_gpt_v1")||{};
+var STAKE=50,BANK=1000;
+var follow=store("nhl_follow_v1");if(!Array.isArray(follow))follow=["UTA","DAL"];
+follow=follow.filter(function(a){return NAMES[a]}).slice(0,5);
+</script>
+<script>
+/* ============ HOME ============ */
+function nextGame(team){return UP.filter(function(g){return !RES[g[0]]&&(g[2]===team||g[3]===team)}).sort(function(a,b){return a[1]<b[1]?-1:1})[0]}
+function heroFor(team){
+  var g=nextGame(team);if(!g)return"";
+  var p=awayProb(g),opp=g[2]===team?g[3]:g[2],home=g[3]===team,pt=g[2]===team?p:1-p;
+  var tp=Math.round(pt*100);
+  var cl=CLAUDE[g[0]];
+  var st=STM[team],so=STM[opp];
+  return '<div class="hero" style="--hc:'+COL[team]+'"><div class="lab"><span class="pill '+(team==="UTA"?"uta":"dal")+'">'+NAMES[team].toUpperCase()+'</span><span>'+(home?"Home":"Road")+' · '+fmtD(g[1])+'</span></div>'
+  +'<div class="vs"><div class="tm">'+chip(team,1)+'<b>'+team+'</b><span class="sm mut">'+st[1]+'-'+st[2]+'-'+st[3]+'</span></div>'
+  +'<div class="mid"><div class="t">'+fmtT(g[1])+'</div><div class="d">CT · '+(home?"vs":"at")+'</div></div>'
+  +'<div class="tm">'+chip(opp,1)+'<b>'+opp+'</b><span class="sm mut">'+so[1]+'-'+so[2]+'-'+so[3]+'</span></div></div>'
+  +'<div class="bar"><i style="width:'+tp+'%;background:'+COL[team]+'"></i><i style="width:'+(100-tp)+'%;background:#27425f"></i></div>'
+  +'<div class="barl"><span>'+team+' '+tp+'%</span><span>'+opp+' '+(100-tp)+'%</span></div>'
+  +(g[4]==null?'<div class="sm mut" style="margin-top:4px">Odds are my own estimate from points percentage.</div>':'')
+  +(cl?'<div class="clp"><b>Claude picks '+cl[0]+'.</b> <span class="mut">'+cl[1]+'</span></div>':'')+'</div>';
+}
+var picking=false;
+function isFol(a){return follow.indexOf(a)>-1}
+function lastGame(team){
+  for(var i=0;i<DONE.length;i++){var g=DONE[i];if(g[2]===team||g[4]===team)return g}
+  return null;
+}
+function reportCard(team){
+  var t=STM[team],g=nextGame(team),lg=lastGame(team);
+  var cutPts=ST.filter(function(x){return x[8]===t[8]&&x[6]===8})[0];
+  var inn=t[6]<=8,gap=t[4]-cutPts[4];
+  var status=inn?(gap>0?"In a playoff spot, "+gap+" pt"+(gap===1?"":"s")+" above the cut":"On the cut line"):((-gap)+" pts behind the playoff cut");
+  var conf=t[8]==="W"?"West":"East";
+  var h='<div class="card hl" style="--hc:'+COL[team]+'"><div class="row">'+chip(team,1)+'<div style="flex:1"><b class="cond" style="font-size:22px">'+NAMES[team]+'</b><div class="sm mut">'+t[9]+' #'+t[5]+' · '+conf+' #'+t[6]+(t[7]?' · WC'+t[7]:'')+'</div></div><div style="text-align:right"><div class="cond" style="font-size:28px;color:var(--ice);line-height:1">'+t[4]+'</div><div class="sm mut">'+t[1]+'-'+t[2]+'-'+t[3]+'</div></div></div>'
+   +'<div class="clp" style="margin-top:11px">'+status+'. Pace: <b>'+Math.round(t[4]/gp(t)*82)+' pts</b> over 82.</div>';
+  if(lg){
+    var key="r"+team+lg[0],show=!spoiler||revealed[key];
+    var home=lg[4]===team,my=home?lg[5]:lg[3],th=home?lg[3]:lg[5],opp=home?lg[2]:lg[4];
+    h+='<div class="row" style="justify-content:space-between;margin-top:10px"><span class="sm mut">Last game: '+(home?"vs ":"at ")+opp+'</span>'
+     +(show?'<span class="form"><i class="'+(my>th?"W":"L")+'">'+(my>th?"W":"L")+'</i></span><b class="cond" style="font-size:18px">'+my+' – '+th+'</b>':'<span class="reveal" data-rev="'+key+'">tap to reveal</span>')+'</div>';
+  }
+  if(g){
+    var p=awayProb(g),home2=g[3]===team,opp2=home2?g[2]:g[3],tp=Math.round((g[2]===team?p:1-p)*100),cl=CLAUDE[g[0]];
+    h+='<div style="margin-top:12px;padding-top:11px;border-top:1px solid #12293f"><div class="row" style="justify-content:space-between"><b>Next: '+(home2?"vs ":"at ")+opp2+'</b><span class="sm mut">'+fmtD(g[1])+' · '+fmtT(g[1])+' CT</span></div>'
+     +'<div class="bar" style="margin-top:8px"><i style="width:'+tp+'%;background:'+COL[team]+'"></i><i style="width:'+(100-tp)+'%;background:#27425f"></i></div>'
+     +'<div class="barl"><span>'+team+' '+tp+'%</span><span>'+opp2+' '+(100-tp)+'%</span></div>'
+     +(cl?'<div class="why"><b>Claude: '+cl[0]+'.</b> '+cl[1]+'</div>':'')+'</div>';
+  }else h+='<div class="sm mut" style="margin-top:10px">No game on the current slate.</div>';
+  return h+'</div>';
+}
+function pickerHTML(){
+  var abbr=Object.keys(NAMES).sort(function(a,b){return NAMES[a]<NAMES[b]?-1:1});
+  return '<div class="card"><div class="sm mut" style="margin-bottom:9px">Pick up to 5 teams. '+follow.length+' of 5 selected.</div><div class="pickg">'
+   +abbr.map(function(a){var on=isFol(a),dis=!on&&follow.length>=5;return '<button class="pt'+(on?' on':'')+'" data-fol="'+a+'"'+(dis?' disabled':'')+' style="--c:'+COL[a]+'"><i></i>'+a+'</button>'}).join("")+'</div></div>';
+}
+function renderHome(){
+  var today=dayKey(new Date().toISOString());
+  var tg=UP.filter(function(g){return !RES[g[0]]&&dayKey(g[1])===today});
+  var h='<div class="sec"><h2>Daily report</h2><span>'+follow.length+'/5 teams · '+SNAP+'</span></div>'
+   +'<div class="row" style="justify-content:space-between;margin:0 2px 10px"><div class="chips">'+follow.map(function(a){return '<span class="chip sm2" style="--c:'+COL[a]+'">'+a+'</span>'}).join("")+'</div><button class="edit" data-edit="1">'+(picking?"Done":"Edit teams")+'</button></div>';
+  if(picking)h+=pickerHTML();
+  h+=follow.length?follow.map(reportCard).join(""):'<div class="card mut">No teams selected. Tap Edit teams and pick up to five.</div>';
+  h+='<div class="sec"><h2>Today on the ice</h2><span>'+tg.length+' games · CT</span></div>'+tg.map(gameCard).join("");
+  $("#t-home").innerHTML=h;
+}
+/* ============ GAMES ============ */
+function gameCard(g){
+  var p=awayProb(g),hl=(isFol(g[2])||isFol(g[3]));
+  var lock=started(g);
+  return '<div class="card'+(hl?' hl':'')+'"><div class="g">'
+  +'<div class="tm">'+chip(g[2])+'<div><b>'+g[2]+'</b><small>'+STM[g[2]][1]+'-'+STM[g[2]][2]+'-'+STM[g[2]][3]+'</small></div></div>'
+  +'<div class="ctr"><b>'+fmtT(g[1])+'</b>'+(lock?'<span class="pill">Started</span>':'at')+'</div>'
+  +'<div class="tm r">'+chip(g[3])+'<div><b>'+g[3]+'</b><small>'+STM[g[3]][1]+'-'+STM[g[3]][2]+'-'+STM[g[3]][3]+'</small></div></div></div>'
+  +'<div class="bar" style="margin-top:11px"><i style="width:'+Math.round(p*100)+'%;background:'+COL[g[2]]+'"></i><i style="width:'+(100-Math.round(p*100))+'%;background:'+COL[g[3]]+'88"></i></div>'
+  +'<div class="barl"><span>'+g[2]+' '+Math.round(p*100)+'% · '+amer(p)+'</span><span>'+amer(1-p)+' · '+Math.round((1-p)*100)+'% '+g[3]+'</span></div></div>';
+}
+function doneCard(g){
+  var key=g[0],show=!spoiler||revealed[key];
+  var aw=g[3]>g[5];
+  var sc=show?'<b class="score">'+g[3]+' – '+g[5]+'</b>':'<span class="reveal" data-rev="'+key+'">tap to reveal</span>';
+  return '<div class="card" style="padding:11px 14px"><div class="g"><div class="tm">'+chip(g[2])+'<b>'+g[2]+'</b></div><div class="ctr">'+sc+'<span>Final</span></div><div class="tm r">'+chip(g[4])+'<b>'+g[4]+'</b></div></div></div>';
+}
+function renderSlate(){
+  var days={};UP.filter(function(g){return !RES[g[0]]}).forEach(function(g){var k=dayKey(g[1]);(days[k]=days[k]||[]).push(g)});
+  var h="";
+  Object.keys(days).sort().forEach(function(k){
+    h+='<div class="sec"><h2>'+fmtD(days[k][0][1])+'</h2><span>'+days[k].length+' games</span></div>'+days[k].map(gameCard).join("");
+  });
+  h+='<div class="sec"><h2>Final scores</h2><span>'+(spoiler?"hidden":"showing")+'</span></div>';
+  h+=DONE.map(doneCard).join("");
+  $("#t-slate").innerHTML=h;
+}
+/* ============ STANDINGS ============ */
+var conf="W",divView="conf";
+function renderStand(){
+  var rows=ST.filter(function(t){return t[8]===conf}).sort(function(a,b){return a[6]-b[6]});
+  var h='<div class="seg"><button data-conf="W" class="'+(conf==="W"?"on":"")+'">Western</button><button data-conf="E" class="'+(conf==="E"?"on":"")+'">Eastern</button></div>';
+  h+='<div class="card" style="padding:6px 8px"><table><tr><th></th><th>Team</th><th>GP</th><th>W</th><th>L</th><th>OT</th><th>PTS</th><th>P%</th></tr>';
+  rows.forEach(function(t){
+    var inn=t[5]<=3||(t[7]>0&&t[7]<=2);
+    var me=isFol(t[0]);
+    var last=(t[6]===8);
+    h+='<tr class="'+(me?"me":"")+(last?" cut":"")+'"><td class="n">'+t[6]+'</td><td class="t"><i style="--c:'+COL[t[0]]+'"></i>'+t[0]+(inn?'':'')+'</td><td>'+gp(t)+'</td><td>'+t[1]+'</td><td>'+t[2]+'</td><td>'+t[3]+'</td><td class="pts">'+t[4]+'</td><td class="mut">'+(pct(t[0])).toFixed(3).slice(1)+'</td></tr>';
+  });
+  h+='</table></div><div class="legend"><span>Dashed line = playoff cut (top 8)</span><span>P% = points ÷ possible</span></div>';
+  // Central race
+  var c=ST.filter(function(t){return t[9]==="Central"}).sort(function(a,b){return b[4]-a[4]});
+  var max=c[0][4];
+  h+='<div class="sec"><h2>Central race</h2><span>points</span></div><div class="card race">'+c.map(function(t){return '<div class="rr"><b'+((t[0]==="UTA"||t[0]==="DAL")?' style="color:var(--ice)"':'')+'>'+NAMES[t[0]].split(" ").slice(-1)[0]+'</b><div class="b"><i style="width:'+Math.round(t[4]/max*100)+'%"></i></div><span>'+t[4]+'</span></div>'}).join("")+'</div>';
+  // pace tiles
+  function pace(a){var t=STM[a];return Math.round(t[4]/gp(t)*82)}
+  h+='<div class="sec"><h2>Season pace</h2><span>82-game projection</span></div><div class="tiles">'
+   +'<div class="tile"><b>'+pace("UTA")+'</b><span>Mammoth points pace</span></div><div class="tile"><b>'+pace("DAL")+'</b><span>Stars points pace</span></div>'
+   +'<div class="tile"><b>'+(STM.UTA[4]-STM.NSH[4]+0)+'</b><span>Mammoth points vs. first wild card (NSH)</span></div><div class="tile"><b>'+(STM.DAL[4]-STM.NSH[4])+'</b><span>Stars points vs. first wild card (NSH)</span></div></div>';
+
+  // ---- league stat leaders ----
+  function top(fn,n,desc){return ST.slice().sort(function(a,b){return desc?fn(b)-fn(a):fn(a)-fn(b)}).slice(0,n)}
+  function board(title,list,fmt){return '<div class="card" style="padding:11px 13px"><h3 class="cond" style="font-size:17px;color:var(--ice);margin-bottom:6px">'+title+'</h3>'+list.map(function(t,i){return '<div class="row" style="justify-content:space-between;padding:5px 0;border-top:'+(i?'1px solid #12293f':'0')+'"><span><span class="mut" style="display:inline-block;width:18px">'+(i+1)+'</span><b'+(isFol(t[0])?' style="color:var(--ice)"':'')+'>'+NAMES[t[0]]+'</b></span><span class="cond" style="font-size:18px">'+fmt(t)+'</span></div>'}).join("")+'</div>'}
+  h+='<div class="sec"><h2>League leaders</h2><span>all 32 teams</span></div>'
+   +board("Points percentage",top(function(t){return pct(t[0])},5,true),function(t){return pct(t[0]).toFixed(3)})
+   +board("Most wins",top(function(t){return t[1]},5,true),function(t){return t[1]})
+   +board("Fewest regulation losses",top(function(t){return t[2]},5,false),function(t){return t[2]})
+   +board("Most overtime losses",top(function(t){return t[3]},5,true),function(t){return t[3]})
+   +board("Worst points percentage",top(function(t){return pct(t[0])},5,false),function(t){return pct(t[0]).toFixed(3)});
+  // division strength
+  var dv={};ST.forEach(function(t){var d=dv[t[9]]=dv[t[9]]||{p:0,g:0,w:0};d.p+=t[4];d.g+=gp(t);d.w+=t[1]});
+  var dk=Object.keys(dv).sort(function(a,b){return dv[b].p/dv[b].g-dv[a].p/dv[a].g});
+  h+='<div class="sec"><h2>Division strength</h2><span>combined points %</span></div><div class="card race">'+dk.map(function(k){var v=dv[k].p/(2*dv[k].g);return '<div class="rr"><b>'+k+'</b><div class="b"><i style="width:'+Math.round(v*100)+'%"></i></div><span>'+v.toFixed(3).slice(1)+'</span></div>'}).join("")+'</div>';
+  // recent-slate stats (reveal results, so spoiler-gated)
+  var tot=0,hw=0,one=0,big=null,n=DONE.length;
+  DONE.forEach(function(g){tot+=g[3]+g[5];if(g[5]>g[3])hw++;var m=Math.abs(g[3]-g[5]);if(m===1)one++;if(!big||m>big[0])big=[m,g]});
+  h+='<div class="sec"><h2>Last '+n+' finals</h2><span>'+(spoiler?"hidden":"showing")+'</span></div>';
+  if(spoiler){h+='<div class="card" style="text-align:center"><div class="mut sm" style="margin-bottom:8px">These stats reveal results.</div><span class="reveal" data-rev="stats">Show stats</span></div>'}
+  else{h+='<div class="tiles"><div class="tile"><b>'+(tot/n).toFixed(1)+'</b><span>Goals per game</span></div><div class="tile"><b>'+Math.round(hw/n*100)+'%</b><span>Home team won</span></div><div class="tile"><b>'+one+'</b><span>One-goal games of '+n+'</span></div><div class="tile"><b>'+big[0]+'</b><span>Biggest margin: '+big[1][2]+' at '+big[1][4]+'</span></div></div>'}
+  $("#t-stand").innerHTML=h;
+}
+/* ============ LINEUPS ============ */
+var lt="UTA";
+function rink(team){
+  var L=LINES[team],c=COL[team];
+  var s='<svg class="rink" viewBox="0 0 400 200" role="img" aria-label="Rink position map for '+NAMES[team]+'"><rect x="4" y="4" width="392" height="192" rx="62" fill="#0d2540" stroke="#35618b" stroke-width="2"/>'
+   +'<line x1="200" y1="4" x2="200" y2="196" stroke="#c0485a" stroke-width="2.5"/><line x1="132" y1="4" x2="132" y2="196" stroke="#3b7fc4" stroke-width="2"/><line x1="268" y1="4" x2="268" y2="196" stroke="#3b7fc4" stroke-width="2"/>'
+   +'<circle cx="200" cy="100" r="26" fill="none" stroke="#3b7fc4" stroke-width="1.5"/><rect x="24" y="86" width="8" height="28" fill="none" stroke="#c0485a"/><rect x="368" y="86" width="8" height="28" fill="none" stroke="#c0485a"/>';
+  function dot(x,y,name,lab){var short=name.split(" ").slice(-1)[0];return '<circle cx="'+x+'" cy="'+y+'" r="13" fill="#06101c" stroke="'+c+'" stroke-width="2.5"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" font-size="10" font-weight="700" fill="#e8f4ff" font-family="Inter">'+lab+'</text><text x="'+x+'" y="'+(y+27)+'" text-anchor="middle" font-size="9.5" fill="#cfe6fa" font-family="Inter">'+short+'</text>'}
+  if(L.F[0]){s+=dot(300,40,L.F[0][0],"LW")+dot(300,100,L.F[0][1],"C")+dot(300,160,L.F[0][2],"RW")}
+  if(L.F[1]){s+=dot(222,40,L.F[1][0],"LW")+dot(222,100,L.F[1][1],"C")+dot(222,160,L.F[1][2],"RW")}
+  if(L.D[0]){s+=dot(112,60,L.D[0][0],"LD")+dot(112,140,L.D[0][1],"RD")}
+  if(L.G[0]){s+=dot(46,100,L.G[0],"G")}
+  s+='<text x="300" y="192" text-anchor="middle" font-size="9" fill="#6f93b3" font-family="Inter">LINE 1</text><text x="222" y="192" text-anchor="middle" font-size="9" fill="#6f93b3" font-family="Inter">LINE 2</text></svg>';
+  return s;
+}
+function renderLines(){
+  var L=LINES[lt];
+  var h='<div class="seg"><button data-lt="UTA" class="'+(lt==="UTA"?"on":"")+'">Mammoth</button><button data-lt="DAL" class="'+(lt==="DAL"?"on":"")+'">Stars</button></div>';
+  h+='<div class="card"><div class="sec" style="margin:0 0 8px"><h2>'+NAMES[lt]+'</h2><span>position map</span></div>'+rink(lt);
+  h+='<div class="lines">';
+  L.F.forEach(function(l,i){h+='<div class="ln"><h4>Forwards · line '+(i+1)+'</h4>'+l.join("<br>")+'</div>'});
+  L.D.forEach(function(l,i){h+='<div class="ln"><h4>Defense · pair '+(i+1)+'</h4>'+l.join("<br>")+'</div>'});
+  if(L.G.length)h+='<div class="ln"><h4>Goalie</h4>'+L.G.join("<br>")+'</div>';
+  h+='</div>';
+  if(L.inj)h+='<div class="inj"><b>Injury notes</b><br>'+L.inj+'</div>';
+  h+='<div class="warn">'+L.note+'<br>Source: <a style="color:var(--ice)" href="'+L.url+'" target="_blank" rel="noopener">'+L.src+'</a></div></div>';
+  $("#t-lines").innerHTML=h;
+}
+/* ============ NEWS ============ */
+function newsHTML(){
+  var h='<div class="sec"><h2>Headlines</h2><span>Mammoth · Stars · league</span></div>';
+  NEWS.forEach(function(n){
+    var inner='<span class="pill '+n.cls+'">'+n.tag+'</span> <span class="sm mut">'+n.d+'</span><h3>'+n.h+'</h3><p>'+n.p+'</p><div class="src">'+n.s+(n.u?' ↗':'')+'</div>';
+    h+='<div class="card news">'+(n.u?'<a href="'+n.u+'" target="_blank" rel="noopener">'+inner+'</a>':inner)+'</div>';
+  });
+  return h;
+}
+</script>
+<style>
+.sc{position:relative;overflow:hidden}
+.sc h3{font-size:21px;line-height:1.12;margin:7px 0 6px}
+.sc p{margin:0 0 10px;color:#c3d7ea;font-size:13.5px}
+.st3{display:flex;gap:7px}.st3 div{flex:1;background:#0a1626;border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}
+.st3 b{display:block;font:700 22px "Barlow Condensed";color:var(--ice);line-height:1.05}.st3 span{font-size:10.5px;color:var(--mut);line-height:1.1;display:block;margin-top:2px}
+.wi select{width:100%;background:#0a1626;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:11px;font:600 14px Inter;margin-bottom:12px}
+.wi input[type=range]{width:100%;accent-color:#38bdf8;margin:6px 0 2px}
+.od{display:grid;grid-template-columns:44px 1fr 46px;gap:8px;align-items:center;font-size:13px;padding:5px 0}
+.od .b{height:10px;border-radius:99px;background:#0a1626;overflow:hidden}.od .b i{display:block;height:100%;border-radius:99px}
+.delta{font:700 22px "Barlow Condensed"}
+</style>
+<script>
+/* ============ STORY / ODDS / WHAT-IF ============ */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+var MODEL=ST.map(function(t){var g=gp(t);return {a:t[0],pts:t[4],rem:82-g,wr:(t[1]+20*.5)/(g+20),ot:(t[3]+1.6)/(t[2]+t[3]+8),conf:t[8],div:t[9]}});
+function sim(force,N){
+  var r=rng(20261220),made={},fin={};MODEL.forEach(function(m){made[m.a]=0;fin[m.a]=0});
+  for(var s=0;s<N;s++){
+    var pts={};
+    MODEL.forEach(function(m){
+      var p=m.pts,k=m.rem;
+      if(force&&force.team===m.a){var n=Math.min(force.n,k);p+=force.w*2;k=k-n}
+      for(var j=0;j<k;j++){var x=r();if(x<m.wr)p+=2;else if(r()<m.ot)p+=1}
+      pts[m.a]=p+r()*.01;fin[m.a]+=p;
+    });
+    ["W","E"].forEach(function(c){
+      var cm=MODEL.filter(function(m){return m.conf===c}),q=[],rest=[],dvs={};
+      cm.forEach(function(m){(dvs[m.div]=dvs[m.div]||[]).push(m.a)});
+      Object.keys(dvs).forEach(function(d){var a=dvs[d].sort(function(x,y){return pts[y]-pts[x]});q=q.concat(a.slice(0,3));rest=rest.concat(a.slice(3))});
+      rest.sort(function(x,y){return pts[y]-pts[x]});q=q.concat(rest.slice(0,2));
+      q.forEach(function(a){made[a]++});
+    });
+  }
+  var o={};MODEL.forEach(function(m){o[m.a]={odds:made[m.a]/N,pts:fin[m.a]/N}});return o;
+}
+var BASE=null;function base(){return BASE||(BASE=sim(null,2000))}
+function pc(x){return Math.round(x*100)}
+function ordinal(n){var s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])}
+function storyCard(x){
+  return '<div class="card sc"><span class="pill '+(x.cls||"")+'">'+x.tag+'</span><h3>'+x.h+'</h3><p>'+x.p+'</p><div class="st3">'+x.st.map(function(a){return '<div><b>'+a[0]+'</b><span>'+a[1]+'</span></div>'}).join("")+'</div></div>';
+}
+function stories(){
+  var B=base(),out=[];
+  var byPct=ST.slice().sort(function(a,b){return pct(b[0])-pct(a[0])});
+  var top=byPct[0],two=byPct[1];
+  out.push({tag:"LEAGUE",h:NAMES[top[0]]+" are the team everyone is chasing",p:NAMES[top[0]]+" have lost only "+top[2]+" games in regulation and lead the league in points percentage. "+NAMES[two[0]]+" are next at "+pct(two[0]).toFixed(3).slice(1)+".",st:[[pct(top[0]).toFixed(3).slice(1),"points %"],[Math.round(top[4]/gp(top)*82),"82-game pace"],[pc(B[top[0]].odds)+"%","playoff odds"]]});
+  follow.forEach(function(a){
+    var t=STM[a],cm=ST.filter(function(x){return x[8]===t[8]}),maxg=Math.max.apply(null,cm.map(gp)),gih=maxg-gp(t);
+    var cut=cm.filter(function(x){return x[6]===8})[0],gap=t[4]-cut[4];
+    var perfect=t[4]+2*gih,ahead=cm.filter(function(x){return x[4]>perfect}).length;
+    var tag=NAMES[a].split(" ").pop().toUpperCase(),cls=a==="UTA"?"uta":a==="DAL"?"dal":"";
+    if(gih>=2){out.push({tag:tag,cls:cls,h:NAMES[a]+" are sitting on "+gih+" games in hand",p:"They have "+t[4]+" points through "+gp(t)+" games, "+(t[4]/gp(t)).toFixed(2)+" per game. Win every game in hand and they reach "+perfect+" points, which would rank "+ordinal(ahead+1)+" in their conference by today's totals. Games in hand only pay off if you win them.",st:[[gih,"games in hand"],["+"+(2*gih),"max pts available"],[pc(B[a].odds)+"%","playoff odds"]]})}
+    else{out.push({tag:tag,cls:cls,h:gap>=0?NAMES[a]+" hold "+(gap===0?"the final spot":"a "+gap+"-point cushion over the cut"):NAMES[a]+" sit "+(-gap)+" points outside the playoff line",p:"Division rank "+t[5]+", conference rank "+t[6]+(t[7]?" (wild card "+t[7]+")":"")+". At this pace they finish near "+Math.round(t[4]/gp(t)*82)+" points. The simple model gives them "+pc(B[a].odds)+"% to make the playoffs and projects "+Math.round(B[a].pts)+" points.",st:[[t[4],"points"],[gap>=0?"+"+gap:gap,"vs. the cut"],[pc(B[a].odds)+"%","playoff odds"]]})}
+  });
+  var cen=ST.filter(function(t){return t[9]==="Central"}).sort(function(a,b){return b[4]-a[4]}),mid=cen.slice(2,7);
+  var lo=Math.min.apply(null,mid.map(function(t){return t[4]})),hi=Math.max.apply(null,mid.map(function(t){return t[4]}));
+  out.push({tag:"CENTRAL",h:"Five teams, "+(hi-lo)+" points: the Central logjam",p:mid.map(function(t){return t[0]+" "+t[4]}).join(", ")+". The Central's lower teams fill the wild cards, so one hot or cold stretch moves the whole race. Try it in the What-if machine below.",st:[[hi-lo,"pt spread, 3rd to 7th"],[mid.length,"teams in the pack"],[pc(mid.reduce(function(a,t){return a+B[t[0]].odds},0)/mid.length)+"%","avg playoff odds"]]});
+  var otl=ST.slice().sort(function(a,b){return b[3]-a[3]})[0],tc=ST.filter(function(x){return x[8]===otl[8]}),flip=otl[4]+3,ah=tc.filter(function(x){return x[4]>flip&&x[0]!==otl[0]}).length;
+  out.push({tag:"WHAT-IF",h:"What if "+NAMES[otl[0]].split(" ").pop()+" had won three of their overtime losses?",p:NAMES[otl[0]]+" lead the league with "+otl[3]+" overtime losses. Turning three into wins is worth 3 points: "+flip+" total, which would rank "+ordinal(ah+1)+" in the "+(otl[8]==="W"?"West":"East")+" instead of "+ordinal(otl[6])+".",st:[[otl[3],"OT losses"],["+3","pts if flipped"],[ordinal(ah+1),"conf rank, flipped"]]});
+  var bot=byPct[byPct.length-1],cutB=ST.filter(function(x){return x[8]===bot[8]&&x[6]===8})[0],need=(cutB[4]-bot[4])/(82-gp(bot));
+  out.push({tag:"BASEMENT",h:NAMES[bot[0]]+" are "+(cutB[4]-bot[4])+" points from the playoff line",p:"A "+bot[1]+"-"+bot[2]+"-"+bot[3]+" record projects to about "+Math.round(bot[4]/gp(bot)*82)+" points over 82 games. To only match today's cut line, they would need "+(bot[4]/gp(bot)+need).toFixed(2)+" points per game the rest of the way, versus "+(bot[4]/gp(bot)).toFixed(2)+" so far.",st:[[Math.round(bot[4]/gp(bot)*82),"pace pts"],[cutB[4]-bot[4],"pts behind cut"],[pc(B[bot[0]].odds)+"%","playoff odds"]]});
+  return out.map(storyCard).join("");
+}
+function oddsHTML(){
+  var B=base(),list=MODEL.map(function(m){return [m.a,B[m.a].odds]});
+  var bub=list.filter(function(x){return x[1]>.08&&x[1]<.92}).sort(function(a,b){return b[1]-a[1]}).slice(0,12);
+  follow.forEach(function(a){if(!bub.some(function(x){return x[0]===a}))bub.push([a,B[a].odds])});
+  return '<div class="sec"><h2>Playoff odds</h2><span>bubble teams and yours</span></div><div class="card">'
+   +bub.map(function(x){return '<div class="od"><b style="'+(isFol(x[0])?'color:var(--ice)':'')+'">'+x[0]+'</b><div class="b"><i style="width:'+pc(x[1])+'%;background:'+COL[x[0]]+'"></i></div><span>'+pc(x[1])+'%</span></div>'}).join("")
+   +'<div class="sm mut" style="margin-top:8px">Simple simulation of 2,000 seasons. Each team\'s win rate and overtime-loss share are pulled partway toward the league average, then the rest of the 82 games are played out. It ignores opponent, schedule, injuries and trades, so treat it as a guide, not a forecast.</div></div>';
+}
+var wiTeam=null,wiWins=7;
+function wiResult(){
+  var B=base(),a=wiTeam,m=MODEL.filter(function(x){return x.a===a})[0];
+  var n=Math.min(10,m.rem),w=Math.min(wiWins,n);
+  var S=sim({team:a,n:n,w:w},2000),d=S[a].odds-B[a].odds,pts=STM[a][4]+w*2;
+  return '<div class="row" style="justify-content:space-between;align-items:flex-end"><div><div class="sm mut">Next '+n+' games</div><div class="cond" style="font-size:30px">'+w+'-'+(n-w)+'</div><div class="sm mut">'+pts+' pts after '+n+' more</div></div>'
+   +'<div style="text-align:right"><div class="sm mut">Playoff odds</div><div class="cond" style="font-size:30px">'+pc(B[a].odds)+'% → <span class="'+(d>=0?'pos':'neg')+'">'+pc(S[a].odds)+'%</span></div><div class="delta '+(d>=0?'pos':'neg')+'">'+(d>=0?'+':'−')+Math.abs(Math.round(d*100))+' pts of odds</div></div></div>'
+   +'<div class="sm mut" style="margin-top:8px">Projected finish: '+Math.round(B[a].pts)+' → '+Math.round(S[a].pts)+' points. Losses in the scenario count as regulation losses.</div>';
+}
+function whatIfHTML(){
+  if(!wiTeam)wiTeam=follow[0]||"UTA";
+  var opts=Object.keys(NAMES).sort(function(a,b){return NAMES[a]<NAMES[b]?-1:1}).map(function(a){return '<option value="'+a+'"'+(a===wiTeam?' selected':'')+'>'+NAMES[a]+'</option>'}).join("");
+  return '<div class="sec"><h2>What-if machine</h2><span>pick a team, pick a streak</span></div><div class="card wi"><select id="wiTeam">'+opts+'</select>'
+   +'<div class="row" style="justify-content:space-between"><b>Wins in the next 10 games</b><b class="cond" id="wiVal" style="font-size:22px;color:var(--ice)">'+wiWins+'</b></div><input type="range" id="wiRange" min="0" max="10" value="'+wiWins+'"><div id="wiOut" style="margin-top:12px">'+wiResult()+'</div></div>';
+}
+function renderStory(){
+  $("#t-story").innerHTML='<div class="sec"><h2>Storylines</h2><span>built from the numbers</span></div>'+stories()+oddsHTML()+whatIfHTML()+newsHTML();
+}
+document.addEventListener("input",function(e){
+  if(e.target.id==="wiRange"){wiWins=+e.target.value;$("#wiVal").textContent=wiWins;$("#wiOut").innerHTML=wiResult()}
+  if(e.target.id==="wiTeam"){wiTeam=e.target.value;$("#wiOut").innerHTML=wiResult()}
+});
+</script>
+<script>
+/* ============ BETS ============ */
+function pickOf(who,g){return who==="me"?mine[g[0]]:who==="gpt"?gpt[g[0]]:(CLAUDE[g[0]]||[])[0]}
+function settle(who){
+  var w=0,l=0,pend=0,profit=0;
+  UP.forEach(function(g){
+    var pk=pickOf(who,g);if(!pk)return;
+    var r=RES[g[0]];
+    if(!r){pend++;return}
+    var p=awayProb(g),pp=pk===g[2]?p:1-p;
+    if(r===pk){w++;profit+=STAKE*(dec(pp)-1)}else{l++;profit-=STAKE}
+  });
+  return {w:w,l:l,pend:pend,profit:profit};
+}
+var RES={};   // gameId -> winning team; filled when Claude settles
+function betCard(g){
+  var lock=started(g),p=awayProb(g),cl=CLAUDE[g[0]];
+  function btns(who,map){
+    var sel=map[g[0]];
+    return '<div class="pk"><span class="who">'+(who==="me"?"Michael":"ChatGPT")+'</span>'
+    +[g[2],g[3]].map(function(t){return '<button data-who="'+who+'" data-g="'+g[0]+'" data-t="'+t+'" class="'+(sel===t?"sel":"")+'"'+(lock?' disabled':'')+'>'+t+' <span style="opacity:.7;font-weight:500">'+amer(t===g[2]?p:1-p)+'</span></button>'}).join("")+'</div>';
+  }
+  return '<div class="card"><div class="row" style="justify-content:space-between"><b class="cond" style="font-size:19px">'+g[2]+' @ '+g[3]+'</b><span class="sm mut">'+fmtD(g[1])+' · '+fmtT(g[1])+' CT'+(lock?' · 🔒':'')+'</span></div>'
+  +btns("me",mine)+btns("gpt",gpt)
+  +'<div class="pk"><span class="who">Claude</span><div class="fix sel" style="grid-column:span 2;text-align:left">'+cl[0]+' <span style="opacity:.7;font-weight:500">'+amer(cl[0]===g[2]?p:1-p)+' · locked in</span></div></div>'
+  +(RES[g[0]]?'<div class="why">'+((!spoiler)?'Final: <b>'+RES[g[0]]+'</b> won.':'Final. Turn off spoiler-free to see the winner.')+'</div>':'')+'<div class="why">'+cl[1]+'</div></div>';
+}
+function renderBets(){
+  var P=[["Michael","me"],["ChatGPT","gpt"],["Claude","cl"]].map(function(x){var s=settle(x[1]);s.name=x[0];s.who=x[1];s.bal=BANK+s.profit;return s}).sort(function(a,b){return b.profit-a.profit});
+  var blur=spoiler&&P.some(function(x){return x.w+x.l>0});
+  var h='<div class="sec"><h2>The Contest</h2><span>$'+STAKE+' on every pick · $'+BANK+' bankroll</span></div><div class="card" style="padding:4px 14px">';
+  P.forEach(function(x,i){
+    var pr=x.profit,cls=pr>0?"pos":pr<0?"neg":"";
+    h+='<div class="lb"><div class="rk">'+(i+1)+'</div><div><b>'+x.name+'</b><div class="sm mut">'+x.w+'-'+x.l+' · '+x.pend+' pending</div></div><div class="big '+cls+(blur?' blur':'')+'" data-rev="bets">'+(pr>=0?"+":"−")+"$"+Math.abs(pr).toFixed(0)+'</div></div>';
+  });
+  h+='</div><div class="sm mut" style="margin:-2px 4px 10px">Odds come from the game win probabilities with about 4% juice. Picks lock at puck drop. A win pays the stake times the odds; a loss costs $'+STAKE+'.</div>';
+  h+='<div class="sec"><h2>Make your picks</h2><span>tap a team</span></div>';
+  h+=UP.filter(function(g){return !started(g)||mine[g[0]]||gpt[g[0]]||true}).map(betCard).join("");
+  h+='<div class="warn">Final scores aren\'t pulled automatically. When games finish, ask Claude to settle the bets. Claude updates the results here and your picks stay saved on this phone. ChatGPT\'s picks are whatever you enter above.</div>';
+  $("#t-bets").innerHTML=h;
+}
+/* ============ WIRING ============ */
+function renderAll(){renderHome();renderSlate();renderStand();renderLines();renderStory();renderBets();
+  $("#spoil").classList.toggle("on",spoiler);$("#spoil").setAttribute("aria-pressed",spoiler);$("#spoilTxt").textContent=spoiler?"Spoiler-free":"Scores on";
+  $("#asof").textContent=SNAP}
+document.addEventListener("click",function(e){
+  var t=e.target.closest("[data-t],[data-conf],[data-lt],[data-rev],#spoil,[data-who],[data-fol],[data-edit]");if(!t||t.disabled)return;
+  if(t.dataset.edit){picking=!picking;renderHome();return}
+  if(t.dataset.fol){var a=t.dataset.fol,i=follow.indexOf(a);if(i>-1)follow.splice(i,1);else if(follow.length<5)follow.push(a);store("nhl_follow_v1",follow);wiTeam=null;renderHome();renderSlate();renderStand();renderStory();return}
+  if(t.id==="spoil"){spoiler=!spoiler;revealed={};store("nhl_spoil",spoiler);renderAll();return}
+  if(t.matches("nav button")){document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b===t)});document.querySelectorAll(".tab").forEach(function(s){s.classList.toggle("on",s.id==="t-"+t.dataset.t)});scrollTo({top:0});return}
+  if(t.dataset.conf){conf=t.dataset.conf;renderStand();return}
+  if(t.dataset.lt){lt=t.dataset.lt;renderLines();return}
+  if(t.dataset.rev){if(t.dataset.rev==="stats"){spoiler=false;store("nhl_spoil",false);renderAll()}else if(t.dataset.rev==="bets"){spoiler=false;store("nhl_spoil",false);renderAll()}else{revealed[t.dataset.rev]=true;renderSlate();renderHome()}return}
+  if(t.dataset.who){var m=t.dataset.who==="me"?mine:gpt,k=t.dataset.who==="me"?"nhl_mine_v1":"nhl_gpt_v1";
+    if(m[t.dataset.g]===t.dataset.t)delete m[t.dataset.g];else m[t.dataset.g]=t.dataset.t;
+    store(k,m);renderBets();return}
+});
+renderAll();
+</script>
+<script>if("serviceWorker" in navigator)addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})</script>
+</body>
+</html>
